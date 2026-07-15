@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Witness Account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --mx:50vw;
+  --my:50vh;
+  --beam:210px;
+  --cream:#e8ddc8;
+  --red:#7e1418;
+}
+*{box-sizing:border-box}
+html,body{
+  width:100%;
+  height:100%;
+  margin:0;
+  overflow:hidden;
+  background:#030302;
+  color:var(--cream);
+  font-family:"Cormorant Garamond",Georgia,serif;
+}
+button{font:inherit}
+#app{position:fixed;inset:0;background:#030302}
+.scene{
+  position:fixed;
+  inset:0;
+  background:url("scene.png") center/cover no-repeat;
+  transform:scale(1.035);
+}
+#sceneDark{
+  z-index:1;
+  filter:brightness(.05) saturate(.25) contrast(1.15);
+}
+#sceneLit{
+  z-index:2;
+  filter:brightness(.88) saturate(.64) contrast(1.08);
+  -webkit-mask-image:radial-gradient(circle var(--beam) at var(--mx) var(--my),#000 0%,rgba(0,0,0,.98) 42%,rgba(0,0,0,.5) 64%,transparent 79%);
+  mask-image:radial-gradient(circle var(--beam) at var(--mx) var(--my),#000 0%,rgba(0,0,0,.98) 42%,rgba(0,0,0,.5) 64%,transparent 79%);
+}
+#vignette{
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(circle at center,transparent 20%,rgba(0,0,0,.38) 64%,rgba(0,0,0,.95) 100%);
+}
+#smoke{
+  position:fixed;inset:-20%;z-index:8;pointer-events:none;opacity:0;
+  background:
+    radial-gradient(circle at 20% 40%,rgba(150,150,150,.13),transparent 28%),
+    radial-gradient(circle at 62% 56%,rgba(145,145,145,.15),transparent 31%),
+    radial-gradient(circle at 48% 22%,rgba(180,180,180,.08),transparent 23%);
+  filter:blur(34px);
+  transition:opacity 2.4s ease;
+}
+#smoke.visible{opacity:1;animation:drift 12s linear infinite alternate}
+@keyframes drift{from{transform:translate(-2%,1%) scale(1.16)}to{transform:translate(3%,-2%) scale(1.24)}}
+
+.zone{
+  position:absolute;
+  z-index:6;
+  border:1px solid transparent;
+  border-radius:50%;
+  pointer-events:none;
+}
+#zoneFire{left:31%;top:25%;width:28%;height:38%}
+#zoneGate{right:2%;top:18%;width:25%;height:50%}
+#zoneRope{right:18%;top:17%;width:15%;height:48%}
+#zoneFootprints{left:22%;bottom:3%;width:38%;height:28%}
+#zoneBody{left:42%;top:38%;width:22%;height:36%}
+
+#poem{
+  position:fixed;
+  left:clamp(24px,5vw,76px);
+  bottom:clamp(36px,8vh,92px);
+  z-index:12;
+  width:min(740px,82vw);
+}
+#lineGroup{
+  font-size:clamp(28px,4.2vw,58px);
+  line-height:1.08;
+  letter-spacing:-.025em;
+  text-shadow:0 3px 28px rgba(0,0,0,.88);
+}
+.line{
+  opacity:0;
+  transform:translateY(12px);
+  transition:opacity .75s ease,transform .75s ease;
+  margin:.03em 0;
+}
+.line.visible{opacity:1;transform:none}
+.blank{
+  display:inline-block;
+  min-width:4.5em;
+  border-bottom:1px solid rgba(232,221,200,.42);
+  color:rgba(232,221,200,.22);
+}
+#instruction{
+  margin-top:22px;
+  font-size:14px;
+  font-style:italic;
+  opacity:.38;
+}
+#progress{
+  position:fixed;right:28px;top:27px;z-index:14;
+  width:140px;height:2px;background:rgba(255,255,255,.08);
+}
+#progressFill{height:100%;width:0;background:rgba(232,221,200,.5);transition:width .5s ease}
+#title{
+  position:fixed;left:28px;top:24px;z-index:14;
+  font-size:11px;letter-spacing:.22em;text-transform:uppercase;opacity:.44;
+}
+#timer{
+  position:fixed;right:28px;top:43px;z-index:14;
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.28;
+}
+#ghostWords{
+  position:fixed;inset:0;z-index:7;pointer-events:none;
+}
+.ghost{
+  position:absolute;
+  font-size:clamp(15px,1.5vw,21px);
+  font-style:italic;
+  color:rgba(225,216,199,.46);
+  opacity:0;
+  filter:blur(2px);
+  transition:opacity .9s ease,filter .9s ease;
+  text-shadow:0 2px 14px #000;
+}
+.ghost.visible{opacity:1;filter:none}
+.g1{left:12%;top:18%}.g2{left:71%;top:20%}.g3{left:18%;top:63%}.g4{left:65%;top:70%}.g5{left:45%;top:12%}
+
+#result{
+  position:fixed;inset:0;z-index:30;background:#040403;
+  display:grid;place-items:center;padding:32px;
+  opacity:0;pointer-events:none;transition:opacity 2s ease;
+}
+#result.visible{opacity:1;pointer-events:auto}
+#resultCard{width:min(860px,92vw)}
+#resultLabel{
+  font-size:11px;letter-spacing:.24em;text-transform:uppercase;opacity:.42;margin-bottom:34px;
+}
+#resultPoem{
+  font-size:clamp(34px,6vw,82px);
+  line-height:1.04;
+  letter-spacing:-.04em;
+}
+#resultNote{
+  margin-top:42px;
+  max-width:620px;
+  font-size:18px;
+  line-height:1.55;
+  opacity:.56;
+}
+#resultStats{
+  margin-top:32px;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  max-width:620px;
+}
+.stat{
+  border-top:1px solid rgba(232,221,200,.12);
+  padding-top:12px;
+  font-size:12px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  opacity:.42;
+}
+#return{
+  margin-top:44px;
+  border:1px solid rgba(126,20,24,.85);
+  background:transparent;
+  color:var(--cream);
+  padding:15px 24px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  cursor:pointer;
+}
+#return:hover{background:rgba(126,20,24,.18)}
+
+#enterScreen{
+  position:fixed;inset:0;z-index:40;background:#030302;
+  display:grid;place-items:center;text-align:center;padding:30px;
+}
+#enterScreen h1{
+  margin:0 0 22px;
+  font-size:clamp(44px,8vw,108px);
+  font-weight:400;
+  letter-spacing:.04em;
+}
+#enterScreen p{
+  margin:0 0 34px;
+  font-size:clamp(18px,2vw,25px);
+  opacity:.5;
+}
+#enterButton{
+  border:1px solid rgba(232,221,200,.28);
+  background:transparent;color:var(--cream);
+  padding:15px 28px;
+  letter-spacing:.18em;text-transform:uppercase;
+  cursor:pointer;
+}
+#enterButton:hover{background:rgba(232,221,200,.05)}
+@media(max-width:700px){
+  #poem{left:20px;bottom:54px;width:88vw}
+  #title{left:18px;top:18px}
+  #progress{right:18px;top:21px;width:92px}
+  #timer{right:18px;top:36px}
+  #resultStats{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sceneDark" class="scene"></div>
+  <div id="sceneLit" class="scene"></div>
+  <div id="vignette"></div>
+  <div id="smoke"></div>
+
+  <div id="zoneFire" class="zone"></div>
+  <div id="zoneGate" class="zone"></div>
+  <div id="zoneRope" class="zone"></div>
+  <div id="zoneFootprints" class="zone"></div>
+  <div id="zoneBody" class="zone"></div>
+
+  <div id="ghostWords">
+    <div class="ghost g1">he did this, didn’t he</div>
+    <div class="ghost g2">somebody has to answer</div>
+    <div class="ghost g3">we all saw it coming</div>
+    <div class="ghost g4">look what he left behind</div>
+    <div class="ghost g5">there has to be a body</div>
+  </div>
+
+  <div id="poem">
+    <div id="lineGroup"></div>
+    <div id="instruction">Look where you want. The work is keeping account.</div>
+  </div>
+
+  <div id="title">The Witness Account</div>
+  <div id="progress"><div id="progressFill"></div></div>
+  <div id="timer">00:00</div>
+</div>
+
+<div id="enterScreen">
+  <div>
+    <h1>THE WITNESS ACCOUNT</h1>
+    <p>Your attention will finish the poem.</p>
+    <button id="enterButton">Enter the Wreckage</button>
+  </div>
+</div>
+
+<div id="result">
+  <div id="resultCard">
+    <div id="resultLabel">Your Witness Account</div>
+    <div id="resultPoem"></div>
+    <div id="resultNote">
+      This version was created from where you looked, what you returned to,
+      and what you left alone. In the final work, it will become part of the
+      wreckage encountered by everyone who follows.
+    </div>
+    <div id="resultStats"></div>
+    <button id="return">Return to the Foyer</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const FOYER_URL = "/foyer";
+  const DURATION = 72;
+
+  const poemStates = [
+    [
+      "There’s a flashlight in my window.",
+      "Somebody’s digging through the ash.",
+      "Looking for the body.",
+      "They showed up at last."
+    ],
+    [
+      "They’re building a ________,",
+      "weaving their own ________,",
+      "while I’m learning what ________",
+      "inside an honest hell."
+    ],
+    [
+      "They’re passing out conclusions",
+      "like they watched the whole thing burn.",
+      "Funny how the loudest voices",
+      "are always the last to learn."
+    ],
+    [
+      "They can measure every footprint.",
+      "Count every shattered stone.",
+      "You can walk through someone’s wreckage…",
+      "and still never know a soul."
+    ],
+    [
+      "Everything worth saving",
+      "walked out before the flames."
+    ],
+    [
+      "Everybody wants the fire.",
+      "But nobody wants the smoke."
+    ]
+  ];
+
+  const lineGroup = document.getElementById("lineGroup");
+  const progressFill = document.getElementById("progressFill");
+  const timer = document.getElementById("timer");
+  const result = document.getElementById("result");
+  const resultPoem = document.getElementById("resultPoem");
+  const resultStats = document.getElementById("resultStats");
+  const enterScreen = document.getElementById("enterScreen");
+  const enterButton = document.getElementById("enterButton");
+  const smoke = document.getElementById("smoke");
+  const ghosts = [...document.querySelectorAll(".ghost")];
+
+  const zones = {
+    fire: document.getElementById("zoneFire"),
+    gate: document.getElementById("zoneGate"),
+    rope: document.getElementById("zoneRope"),
+    footprints: document.getElementById("zoneFootprints"),
+    body: document.getElementById("zoneBody")
+  };
+
+  let active = false;
+  let ended = false;
+  let startedAt = 0;
+  let lastFrame = performance.now();
+  let stateIndex = 0;
+  let lastX = innerWidth / 2;
+  let lastY = innerHeight / 2;
+  let totalDistance = 0;
+  let moveSamples = 0;
+  let lastZone = null;
+
+  const attention = {
+    fire: 0,
+    gate: 0,
+    rope: 0,
+    footprints: 0,
+    body: 0
+  };
+
+  const revisits = {
+    fire: 0,
+    gate: 0,
+    rope: 0,
+    footprints: 0,
+    body: 0
+  };
+
+  function setPointer(x, y) {
+    document.documentElement.style.setProperty("--mx", x + "px");
+    document.documentElement.style.setProperty("--my", y + "px");
+  }
+
+  function renderPoem(index) {
+    lineGroup.innerHTML = "";
+    poemStates[index].forEach((line, i) => {
+      const el = document.createElement("div");
+      el.className = "line";
+      if (line.includes("________")) {
+        const parts = line.split("________");
+        el.innerHTML = parts[0] + '<span class="blank">&nbsp;</span>' + parts[1];
+      } else {
+        el.textContent = line;
+      }
+      lineGroup.appendChild(el);
+      setTimeout(() => el.classList.add("visible"), 120 + i * 180);
+    });
+  }
+
+  function rectContains(el, x, y) {
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+
+  function currentZone(x, y) {
+    for (const [name, el] of Object.entries(zones)) {
+      if (rectContains(el, x, y)) return name;
+    }
+    return null;
+  }
+
+  function updateGhosts(elapsed) {
+    const visibleCount = Math.min(5, Math.floor(elapsed / 11));
+    ghosts.forEach((g, i) => g.classList.toggle("visible", i < visibleCount));
+  }
+
+  function chooseWords() {
+    const avgSpeed = moveSamples ? totalDistance / moveSamples : 0;
+
+    let noun = "spectacle";
+    if (attention.body > attention.fire * 1.15) noun = "body";
+    if (attention.rope > attention.fire && attention.rope > attention.body) noun = "verdict";
+    if (attention.gate > attention.fire * 1.25) noun = "exit";
+
+    let second = "verdict";
+    if (revisits.fire >= 3) second = "myth";
+    if (attention.footprints > attention.rope * 1.25) second = "history";
+    if (avgSpeed < 9) second = "confession";
+
+    let third = "survived";
+    if (attention.gate > attention.body) third = "escaped";
+    if (attention.fire > attention.gate * 2) third = "burned";
+    if (attention.footprints > attention.fire) third = "remained";
+
+    return { noun, second, third, avgSpeed };
+  }
+
+  function finish() {
+    if (ended) return;
+    ended = true;
+    active = false;
+    smoke.classList.add("visible");
+
+    const words = chooseWords();
+    resultPoem.innerHTML =
+      "They’re building a <em>" + words.noun + "</em>,<br>" +
+      "weaving their own <em>" + words.second + "</em>,<br>" +
+      "while I’m learning what <em>" + words.third + "</em><br>" +
+      "inside an honest hell.";
+
+    const total = Object.values(attention).reduce((a,b) => a+b, 0) || 1;
+    const strongest = Object.entries(attention).sort((a,b) => b[1]-a[1])[0][0];
+
+    resultStats.innerHTML = [
+      ["Most watched", strongest],
+      ["Returned to fire", String(revisits.fire) + " times"],
+      ["Movement", words.avgSpeed < 9 ? "slow" : words.avgSpeed > 24 ? "urgent" : "measured"]
+    ].map(([a,b]) =>
+      '<div class="stat"><div>' + a + '</div><strong style="display:block;margin-top:5px;font-size:15px;letter-spacing:0;text-transform:none;opacity:.9">' + b + '</strong></div>'
+    ).join("");
+
+    setTimeout(() => result.classList.add("visible"), 2200);
+  }
+
+  function frame(now) {
+    const dt = Math.min(100, now - lastFrame);
+    lastFrame = now;
+
+    if (active && !ended) {
+      const elapsed = (now - startedAt) / 1000;
+      const remaining = Math.max(0, DURATION - elapsed);
+
+      timer.textContent = String(Math.floor(elapsed / 60)).padStart(2,"0") + ":" + String(Math.floor(elapsed % 60)).padStart(2,"0");
+      progressFill.style.width = Math.min(100, elapsed / DURATION * 100) + "%";
+
+      const zone = currentZone(lastX, lastY);
+      if (zone) attention[zone] += dt;
+      if (zone && zone !== lastZone) revisits[zone] += 1;
+      lastZone = zone;
+
+      updateGhosts(elapsed);
+
+      const nextIndex = Math.min(poemStates.length - 1, Math.floor(elapsed / (DURATION / poemStates.length)));
+      if (nextIndex !== stateIndex) {
+        stateIndex = nextIndex;
+        renderPoem(stateIndex);
+      }
+
+      if (remaining <= 0) finish();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function start() {
+    enterScreen.style.display = "none";
+    active = true;
+    startedAt = performance.now();
+    setPointer(lastX, lastY);
+    renderPoem(0);
+  }
+
+  enterButton.addEventListener("click", start);
+
+  addEventListener("mousemove", e => {
+    if (!active) return;
+    const d = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+    totalDistance += d;
+    moveSamples += 1;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    setPointer(lastX, lastY);
+  });
+
+  addEventListener("touchmove", e => {
+    if (!active || !e.touches[0]) return;
+    const x = e.touches[0].clientX;
+    const y = e.touches[0].clientY;
+    const d = Math.hypot(x - lastX, y - lastY);
+    totalDistance += d;
+    moveSamples += 1;
+    lastX = x;
+    lastY = y;
+    setPointer(lastX, lastY);
+  }, { passive: true });
+
+  document.getElementById("return").addEventListener("click", () => {
+    window.location.href = FOYER_URL;
+  });
+
+  addEventListener("keydown", e => {
+    if (e.key.toLowerCase() === "e" && active) finish();
+  });
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
